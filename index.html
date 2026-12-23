@@ -1,0 +1,2655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shock Character Sheet</title>
+  <style>
+    /* =========================================================
+       BASE & THEME TOKENS (Zero External Dependencies)
+       ========================================================= */
+    :root {
+      --bg-outer: #262626;
+      --sheet-black: #1a1a1a;
+      --sheet-white: #ffffff;
+      --track-dark: #8c8c8c;
+      --track-light: #d9d9d9;
+      --skill-header: #3a3a3a;
+      --skill-border: #999999;
+      --toolbar-bg: #1e1e1e;
+      --toolbar-border: #3a3a3a;
+      --font-main: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-outer);
+      color: var(--sheet-white);
+      font-family: var(--font-main);
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    /* =========================================================
+       FLOATING TOP TOOLBAR (Hidden in Print)
+       ========================================================= */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(26, 26, 26, 0.96);
+      border-bottom: 1px solid var(--toolbar-border);
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-divider {
+      width: 1px;
+      height: 24px;
+      background: #3d3d3d;
+      margin: 0 4px;
+    }
+
+    .tb-select,
+    .tb-btn {
+      font-family: var(--font-main);
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid #444444;
+      background: #2b2b2b;
+      color: #f3f3f3;
+      padding: 7px 11px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      line-height: 1;
+    }
+
+    .tb-select {
+      min-width: 150px;
+      max-width: 210px;
+      padding-right: 26px;
+    }
+
+    .tb-btn:hover,
+    .tb-select:hover {
+      background: #383838;
+      border-color: #666666;
+    }
+
+    .tb-btn:active {
+      transform: translateY(1px);
+    }
+
+    .tb-btn-primary {
+      background: #ffffff;
+      color: #1a1a1a;
+      border-color: #ffffff;
+    }
+
+    .tb-btn-primary:hover {
+      background: #e6e6e6;
+      border-color: #e6e6e6;
+    }
+
+    .tb-btn-danger {
+      border-color: #6b2b2d;
+      color: #ff9c9e;
+    }
+
+    .tb-btn-danger:hover {
+      background: #4d1d1f;
+      border-color: #a63d40;
+      color: #ffffff;
+    }
+
+    .tb-label {
+      font-size: 12px;
+      color: #bbbbbb;
+      font-weight: 600;
+    }
+
+    .tb-toggle {
+      display: inline-flex;
+      align-items: center;
+      background: #141414;
+      border: 1px solid #444444;
+      border-radius: 6px;
+      padding: 2px;
+    }
+
+    .tb-toggle button {
+      border: none;
+      background: transparent;
+      color: #aaaaaa;
+      padding: 5px 9px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-family: var(--font-main);
+      font-size: 12px;
+      font-weight: 600;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .tb-toggle button.active {
+      background: #ffffff;
+      color: #1a1a1a;
+    }
+
+    .saved-indicator {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #8fd19e;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(143, 209, 158, 0.12);
+      border: 1px solid rgba(143, 209, 158, 0.28);
+      letter-spacing: 0.02em;
+      user-select: none;
+    }
+
+    /* Shared URL Banner */
+    .shared-banner {
+      display: none;
+      max-width: 960px;
+      margin: 14px auto 0;
+      padding: 12px 16px;
+      background: #2f2f2f;
+      border: 1px solid #555555;
+      border-radius: 8px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 13.5px;
+    }
+
+    .shared-banner.visible {
+      display: flex;
+    }
+
+    .shared-banner-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    /* =========================================================
+       MAIN SHEET CONTAINER
+       ========================================================= */
+    .page-wrapper {
+      padding: 22px 14px 40px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .sheet-page {
+      width: 100%;
+      max-width: 960px;
+      background: var(--sheet-white);
+      padding: 16px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65);
+      border-radius: 4px;
+    }
+
+    .sheet-frame {
+      background: var(--sheet-black);
+      padding: 24px 20px 18px;
+      color: var(--sheet-white);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* =========================================================
+       1. TOP HEADER ROW
+       ========================================================= */
+    .top-header {
+      display: grid;
+      grid-template-columns: 128px 1fr 128px;
+      align-items: start;
+      gap: 12px;
+    }
+
+    .header-side {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .header-title {
+      font-size: 21px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      line-height: 1.1;
+      margin-bottom: 6px;
+    }
+
+    .header-icon {
+      width: 56px;
+      height: 50px;
+      display: block;
+    }
+
+    .header-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 4px;
+    }
+
+    .char-name-input {
+      width: 100%;
+      max-width: 300px;
+      height: 32px;
+      background: var(--sheet-white);
+      color: var(--sheet-black);
+      border: none;
+      padding: 4px 10px;
+      font-family: var(--font-main);
+      font-size: 16px;
+      font-weight: 800;
+      text-align: center;
+      outline: none;
+    }
+
+    .char-name-input:focus {
+      box-shadow: 0 0 0 2px #888888;
+    }
+
+    .char-name-label {
+      margin-top: 6px;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+    }
+
+    /* =========================================================
+       2. MIDDLE MAIN SECTION (5-COLUMN GRID)
+       ========================================================= */
+    .middle-section {
+      display: grid;
+      grid-template-columns: 114px 1fr 162px 1fr 114px;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    /* ----- TRACK COLUMNS (PANIC & PAIN) ----- */
+    .track-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .track-box {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .track-half-dark {
+      background: var(--track-dark);
+      color: var(--sheet-white);
+      padding: 4px 5px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .track-half-light {
+      background: var(--track-light);
+      color: var(--sheet-black);
+      padding: 4px 5px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .track-pair {
+      display: grid;
+      grid-template-columns: 1fr 30px;
+      align-items: center;
+      gap: 4px;
+      min-height: 62px;
+    }
+
+    .track-pair.mirror {
+      grid-template-columns: 30px 1fr;
+    }
+
+    .track-pair-rows {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      gap: 6px;
+    }
+
+    .track-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 28px;
+      padding: 0 4px;
+    }
+
+    .track-row.mirror {
+      justify-content: flex-end;
+    }
+
+    .track-row-light {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      height: 31px;
+      padding: 0 10px;
+    }
+
+    .track-row-light.mirror {
+      justify-content: flex-end;
+    }
+
+    .track-num {
+      font-size: 16px;
+      font-weight: 800;
+      width: 22px;
+      text-align: center;
+      user-select: none;
+    }
+
+    /* Clickable Circular Dot */
+    .dot-btn {
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      border: 2px solid #1a1a1a;
+      background: #ffffff;
+      padding: 0;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+
+    .track-half-light .dot-btn {
+      background: transparent;
+    }
+
+    .dot-btn:hover {
+      transform: scale(1.14);
+    }
+
+    .dot-btn:focus-visible {
+      outline: 2px solid #000000;
+      outline-offset: 2px;
+    }
+
+    .dot-btn[aria-pressed="true"] {
+      background: #1a1a1a;
+      box-shadow: inset 0 0 0 2px #ffffff;
+    }
+
+    .track-half-light .dot-btn[aria-pressed="true"] {
+      background: #1a1a1a;
+      box-shadow: inset 0 0 0 2px var(--track-light);
+    }
+
+    /* Vertical Dark Pill Badges on Tracks */
+    .track-pill {
+      background: #1a1a1a;
+      border-radius: 14px;
+      padding: 5px 3px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      height: 54px;
+      width: 28px;
+      margin: 0 auto;
+    }
+
+    .track-pill svg {
+      width: 20px;
+      height: 20px;
+      display: block;
+    }
+
+    .track-footer {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 0 4px;
+      gap: 4px;
+    }
+
+    .track-footer-label {
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 0.01em;
+      line-height: 1.05;
+    }
+
+    .track-footer-icon {
+      width: 54px;
+      height: 54px;
+      display: block;
+    }
+
+    /* ----- SKILLS COLUMNS (MENTAL & PHYSICAL) ----- */
+    .skills-col {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .skills-header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      height: 70px;
+      padding-bottom: 6px;
+      gap: 4px;
+    }
+
+    .skills-header-icon {
+      height: 44px;
+      width: auto;
+      display: block;
+    }
+
+    .skills-header-title {
+      font-size: 14.5px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+    }
+
+    .skills-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: repeat(3, 1fr);
+      border: 2px solid var(--skill-border);
+      background: var(--skill-border);
+      gap: 2px;
+      flex: 1;
+    }
+
+    .skill-card {
+      background: var(--sheet-white);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      min-height: 134px;
+    }
+
+    .skill-card-head {
+      background: var(--skill-header);
+      color: var(--sheet-white);
+      text-align: center;
+      padding: 4px 4px 18px;
+      position: relative;
+      clip-path: polygon(0 0, 100% 0, 100% 76%, 50% 100%, 0 76%);
+      flex-shrink: 0;
+    }
+
+    .skill-name {
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .skill-icon-badge {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #1a1a1a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 2px auto 0;
+    }
+
+    .skill-icon-badge svg {
+      width: 15px;
+      height: 15px;
+      display: block;
+    }
+
+    /* Shared Big Centered Input (Plot Armor Breaks, Tickets, & All 12 Skills) */
+    .big-centered-input {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: transparent;
+      text-align: center;
+      font-family: var(--font-main);
+      font-size: 2.2rem;
+      font-weight: 800;
+      line-height: 1;
+      color: #1a1a1a;
+      padding: 0 4px;
+      margin: 0;
+      outline: none;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .big-centered-input:focus {
+      background: #f4f4f4;
+    }
+
+    .skill-input-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+      width: 100%;
+    }
+
+    .skill-footer-strip {
+      background: #1a1a1a;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 0 4px;
+      flex-shrink: 0;
+    }
+
+    .skill-footer-strip svg {
+      width: 16px;
+      height: 16px;
+      display: block;
+    }
+
+    /* ----- CENTER COLUMN (PLOT ARMOR, TICKETS, LUCK, HEALS) ----- */
+    .center-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .plot-armor-block {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      position: relative;
+      z-index: 2;
+    }
+
+    .plot-armor-label {
+      font-size: 13.5px;
+      font-weight: 900;
+      text-align: center;
+      line-height: 1.15;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .shield-wrap {
+      position: relative;
+      width: 92px;
+      height: 94px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: -14px;
+      z-index: 3;
+    }
+
+    .shield-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .shield-input {
+      position: relative;
+      z-index: 2;
+      width: 70px;
+      height: 52px;
+      margin-top: -6px;
+    }
+
+    .shield-input:focus {
+      background: transparent;
+    }
+
+    .tickets-box {
+      width: 100%;
+      background: var(--sheet-white);
+      color: var(--sheet-black);
+      padding: 18px 8px 8px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 145px;
+      position: relative;
+      z-index: 1;
+      clip-path: polygon(0 0, 26% 0, 50% 10%, 74% 0, 100% 0, 100% 100%, 0 100%);
+    }
+
+    .tickets-title {
+      text-align: center;
+      font-size: 14px;
+      font-weight: 800;
+      margin-bottom: 4px;
+      user-select: none;
+    }
+
+    .tickets-input-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+      width: 100%;
+    }
+
+    /* Luck 2x2 Rotated Diamond Cluster */
+    .luck-block {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 0 8px;
+      gap: 6px;
+    }
+
+    .luck-grid {
+      display: grid;
+      grid-template-columns: 18px 18px;
+      grid-template-rows: 18px 18px;
+      gap: 5px;
+      transform: rotate(45deg);
+      margin: 6px 0;
+    }
+
+    .luck-diamond {
+      width: 18px;
+      height: 18px;
+      background: #ffffff;
+      border: 2px solid #ffffff;
+      padding: 0;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .luck-diamond:hover {
+      transform: scale(1.12);
+    }
+
+    .luck-diamond[aria-pressed="true"] {
+      background: #1a1a1a;
+      border-color: #ffffff;
+      box-shadow: inset 0 0 0 2px #1a1a1a;
+    }
+
+    .luck-label {
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+    }
+
+    /* Panic Heals / Pain Heals */
+    .heals-row {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--sheet-white);
+      color: var(--sheet-black);
+      border-top: 2px solid #1a1a1a;
+      min-height: 122px;
+    }
+
+    .heal-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 4px 10px;
+      text-align: center;
+    }
+
+    .heal-box:first-child {
+      border-right: 1.5px solid #1a1a1a;
+    }
+
+    .heal-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+
+    .heal-icon-circle {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #1a1a1a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 4px 0;
+    }
+
+    .heal-icon-circle svg {
+      width: 17px;
+      height: 17px;
+      display: block;
+    }
+
+    .heal-diamonds {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding-top: 2px;
+    }
+
+    .heal-diamond-btn {
+      width: 14px;
+      height: 14px;
+      transform: rotate(45deg);
+      border: 1.8px solid #1a1a1a;
+      background: #ffffff;
+      padding: 0;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .heal-diamond-btn:hover {
+      transform: rotate(45deg) scale(1.15);
+    }
+
+    .heal-diamond-btn[aria-pressed="true"] {
+      background: #1a1a1a;
+    }
+
+    /* =========================================================
+       3. BOTTOM INVENTORY SECTION
+       ========================================================= */
+    .inventory-section {
+      display: flex;
+      flex-direction: column;
+      margin-top: 4px;
+    }
+
+    .inventory-headers {
+      display: grid;
+      grid-template-columns: 1fr 1.85fr 1fr;
+      gap: 10px;
+      margin-bottom: 5px;
+      align-items: center;
+    }
+
+    .inv-header-cell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .inv-header-cell svg {
+      height: 19px;
+      width: auto;
+      display: block;
+    }
+
+    .inventory-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.85fr 1fr;
+      gap: 10px;
+      min-height: 365px;
+    }
+
+    .inv-col-wrap {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .inv-center-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .inv-box {
+      background: var(--sheet-white);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      flex: 1;
+    }
+
+    .inv-box-ready {
+      flex: 0.36;
+      min-height: 125px;
+    }
+
+    .inv-box-pack {
+      flex: 0.64;
+      min-height: 220px;
+    }
+
+    .inv-textarea {
+      width: 100%;
+      height: 100%;
+      flex: 1;
+      border: none;
+      resize: none;
+      padding: 10px 68px 14px 12px;
+      font-family: var(--font-main);
+      font-size: 13px;
+      font-weight: 600;
+      color: #1a1a1a;
+      background: transparent;
+      outline: none;
+      line-height: 1.4;
+    }
+
+    /* Curved Quarter-Circle Black Cutout in Bottom-Right */
+    .weight-cutout {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      background: var(--sheet-black);
+      border-top-left-radius: 56px;
+      padding: 16px 6px 5px 18px;
+      display: grid;
+      grid-template-columns: repeat(2, 18px);
+      gap: 4px 5px;
+      align-items: center;
+      justify-items: center;
+      z-index: 2;
+    }
+
+    .weight-cutout-5 {
+      border-top-left-radius: 62px;
+      padding: 16px 6px 5px 18px;
+    }
+
+    .weight-cutout-8 {
+      border-top-left-radius: 74px;
+      padding: 20px 6px 5px 22px;
+    }
+
+    .weight-spacer {
+      width: 18px;
+      height: 18px;
+    }
+
+    .weight-btn {
+      width: 18px;
+      height: 18px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+
+    .weight-btn:hover {
+      transform: scale(1.16);
+    }
+
+    .weight-btn svg {
+      width: 16px;
+      height: 16px;
+      display: block;
+    }
+
+    .weight-btn[aria-pressed="true"] {
+      opacity: 0.35;
+    }
+
+    .weight-btn[aria-pressed="true"]::after {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 2.2px;
+      background: #ff5c5c;
+      transform: rotate(-45deg);
+      border-radius: 2px;
+    }
+
+    .pack-footer-label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-size: 15px;
+      font-weight: 800;
+      padding-top: 6px;
+    }
+
+    .pack-footer-label svg {
+      height: 19px;
+      width: auto;
+      display: block;
+    }
+
+    /* =========================================================
+       CUSTOM MODALS & TOAST (No alert()/confirm())
+       ========================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 300;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #222222;
+      border: 1px solid #444444;
+      border-radius: 10px;
+      max-width: 440px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+      color: #f5f5f5;
+    }
+
+    .modal-title {
+      margin: 0 0 8px;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .modal-message {
+      margin: 0 0 16px;
+      font-size: 14px;
+      color: #cccccc;
+      line-height: 1.45;
+    }
+
+    .share-fallback-input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid #555555;
+      background: #141414;
+      color: #ffffff;
+      font-family: monospace;
+      font-size: 12px;
+      margin-bottom: 14px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #111111;
+      color: #ffffff;
+      border: 1px solid #444444;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 400;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* =========================================================
+       RESPONSIVE BREAKPOINTS (Mobile & Tablet)
+       ========================================================= */
+    .mobile-inv-label {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 15px;
+      font-weight: 800;
+      padding: 6px 0 4px;
+    }
+
+    .mobile-inv-label svg {
+      height: 18px;
+      width: auto;
+    }
+
+    @media (max-width: 860px) {
+      .sheet-page {
+        padding: 10px;
+      }
+
+      .top-header {
+        grid-template-columns: 95px 1fr 95px;
+      }
+
+      .header-title {
+        font-size: 16px;
+      }
+
+      .middle-section {
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+
+      .col-panic { order: 1; }
+      .col-pain { order: 2; }
+      .col-center { order: 3; grid-column: 1 / -1; max-width: 340px; width: 100%; margin: 0 auto; }
+      .col-mental { order: 4; grid-column: 1 / -1; }
+      .col-physical { order: 5; grid-column: 1 / -1; }
+
+      .inventory-headers {
+        display: none;
+      }
+
+      .inventory-grid {
+        grid-template-columns: 1fr;
+        min-height: auto;
+      }
+
+      .inv-box {
+        min-height: 180px;
+      }
+
+      .mobile-inv-label {
+        display: flex;
+      }
+    }
+
+    /* =========================================================
+       PRINT / PDF STYLES
+       ========================================================= */
+    @media print {
+      @page {
+        size: letter portrait;
+        margin: 0.25in;
+      }
+
+      html, body {
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .toolbar,
+      .shared-banner,
+      .modal-backdrop,
+      .toast {
+        display: none !important;
+      }
+
+      .page-wrapper {
+        padding: 0 !important;
+      }
+
+      .sheet-page {
+        box-shadow: none !important;
+        padding: 0 !important;
+        max-width: 100% !important;
+        border-radius: 0 !important;
+      }
+
+      .sheet-frame {
+        padding: 14px 12px 12px !important;
+      }
+
+      .middle-section {
+        grid-template-columns: 104px 1fr 148px 1fr 104px !important;
+      }
+
+      .inventory-headers,
+      .inventory-grid {
+        display: grid !important;
+        grid-template-columns: 1fr 1.85fr 1fr !important;
+      }
+
+      .mobile-inv-label {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- =========================================================
+       FLOATING TOP TOOLBAR
+       ========================================================= -->
+  <nav class="toolbar" aria-label="Character Sheet Controls">
+    <div class="toolbar-group">
+      <select id="rosterSelect" class="tb-select" aria-label="Select saved character"></select>
+      <button type="button" id="btnNew" class="tb-btn tb-btn-primary" title="Create a new blank character">+ New</button>
+      <button type="button" id="btnDelete" class="tb-btn tb-btn-danger" title="Delete current character">Delete</button>
+    </div>
+
+    <div class="toolbar-divider" aria-hidden="true"></div>
+
+    <div class="toolbar-group">
+      <span class="tb-label">Track Mode:</span>
+      <div class="tb-toggle" role="group" aria-label="Track Dot Mode">
+        <button type="button" id="modeFillUp" class="active" title="Clicking dot N fills 1 through N">Fill Up</button>
+        <button type="button" id="modeIndividual" title="Each dot toggles independently">Individual</button>
+      </div>
+    </div>
+
+    <div class="toolbar-divider" aria-hidden="true"></div>
+
+    <div class="toolbar-group">
+      <button type="button" id="btnShare" class="tb-btn" title="Copy a shareable URL link for this character">Share Link</button>
+      <button type="button" id="btnExport" class="tb-btn" title="Download character as JSON">Export JSON</button>
+      <button type="button" id="btnImport" class="tb-btn" title="Load character from JSON">Import JSON</button>
+      <input type="file" id="importFileInput" accept=".json,application/json" hidden />
+      <button type="button" id="btnPrint" class="tb-btn" title="Print or Save as PDF">Print</button>
+      <button type="button" id="btnClear" class="tb-btn tb-btn-danger" title="Clear all fields on this sheet">Clear</button>
+      <span id="saveStatus" class="saved-indicator" aria-live="polite">Saved</span>
+    </div>
+  </nav>
+
+  <!-- Shared URL Banner -->
+  <div id="sharedBanner" class="shared-banner" role="status">
+    <span><strong>Viewing a shared character sheet.</strong> Changes are temporary until you save a copy to your roster.</span>
+    <div class="shared-banner-actions">
+      <button type="button" id="btnSaveSharedCopy" class="tb-btn tb-btn-primary">Save Copy to My Roster</button>
+      <button type="button" id="btnDismissShared" class="tb-btn">Dismiss</button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       CHARACTER SHEET PAGE
+       ========================================================= -->
+  <main class="page-wrapper">
+    <div class="sheet-page">
+      <div class="sheet-frame">
+
+        <!-- 1. TOP HEADER ROW -->
+        <header class="top-header">
+          <div class="header-side">
+            <div class="header-title">SHOCKED</div>
+            <svg class="header-icon" viewBox="0 0 80 70" fill="none" aria-hidden="true">
+              <polygon points="36,2 47,2 41,24 50,24 35,66 39,34 31,34" fill="#ffffff" />
+              <polygon points="15,18 24,20 22,36 29,38 25,64 22,42 15,40" fill="#ffffff" />
+              <polygon points="56,20 65,18 65,40 58,42 55,64 51,38 58,36" fill="#ffffff" />
+            </svg>
+          </div>
+
+          <div class="header-center">
+            <input
+              type="text"
+              id="characterName"
+              class="char-name-input"
+              data-field="characterName"
+              aria-label="Character Name"
+              autocomplete="off"
+            />
+            <label for="characterName" class="char-name-label">Character Name</label>
+          </div>
+
+          <div class="header-side">
+            <div class="header-title">DYING</div>
+            <svg class="header-icon" viewBox="0 0 80 70" fill="none" aria-hidden="true">
+              <path d="M38 14C32 4 14 4 11 19C8 33 22 48 39 62L36 42L43 32L37 22L38 14Z" fill="#ffffff" />
+              <path d="M42 14C48 4 66 4 69 19C72 33 58 48 41 62L45 36L39 27L45 18L42 14Z" fill="#ffffff" />
+            </svg>
+          </div>
+        </header>
+
+        <!-- 2. MIDDLE MAIN SECTION -->
+        <section class="middle-section">
+
+          <!-- COLUMN 1: PANIC TRACK -->
+          <div class="track-col col-panic">
+            <div class="track-box" aria-label="Panic Track">
+              <div class="track-half-dark">
+                <!-- Rows 10 & 9 -->
+                <div class="track-pair">
+                  <div class="track-pair-rows">
+                    <div class="track-row">
+                      <button type="button" class="dot-btn" data-track="panic" data-val="10" aria-label="Panic 10" aria-pressed="false"></button>
+                      <span class="track-num">10</span>
+                    </div>
+                    <div class="track-row">
+                      <button type="button" class="dot-btn" data-track="panic" data-val="9" aria-label="Panic 9" aria-pressed="false"></button>
+                      <span class="track-num">9</span>
+                    </div>
+                  </div>
+                  <div class="track-pill" title="Quickness Advantage">
+                    <svg viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true"><polygon points="13,2 5,13 11,13 9,22 19,10 13,10" /></svg>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <polygon points="12,1 22,7 22,17 12,23 2,17 2,7" fill="#ffffff" />
+                      <text x="12" y="16.5" text-anchor="middle" font-size="13" font-weight="900" fill="#1a1a1a" font-family="Arial, sans-serif">A</text>
+                    </svg>
+                  </div>
+                </div>
+
+                <!-- Rows 8 & 7 -->
+                <div class="track-pair">
+                  <div class="track-pair-rows">
+                    <div class="track-row">
+                      <button type="button" class="dot-btn" data-track="panic" data-val="8" aria-label="Panic 8" aria-pressed="false"></button>
+                      <span class="track-num">8</span>
+                    </div>
+                    <div class="track-row">
+                      <button type="button" class="dot-btn" data-track="panic" data-val="7" aria-label="Panic 7" aria-pressed="false"></button>
+                      <span class="track-num">7</span>
+                    </div>
+                  </div>
+                  <div class="track-pill" title="Resistance Advantage">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 21s-8-4.8-9.5-10.2C1.5 6.8 4.4 4 7.7 4c1.9 0 3.5 1 4.3 2.5C12.8 5 14.4 4 16.3 4c3.3 0 6.2 2.8 5.2 6.8C20 16.2 12 21 12 21z" fill="#ffffff" />
+                      <polyline points="4,12 8.5,12 10.2,8.5 12.2,15.5 14,11 16,12 20,12" fill="none" stroke="#1a1a1a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <polygon points="12,1 22,7 22,17 12,23 2,17 2,7" fill="#ffffff" />
+                      <text x="12" y="16.5" text-anchor="middle" font-size="13" font-weight="900" fill="#1a1a1a" font-family="Arial, sans-serif">A</text>
+                    </svg>
+                  </div>
+                </div>
+
+                <!-- Rows 6 & 5 -->
+                <div class="track-pair">
+                  <div class="track-pair-rows">
+                    <div class="track-row">
+                      <button type="button" class="dot-btn" data-track="panic" data-val="6" aria-label="Panic 6" aria-pressed="false"></button>
+                      <span class="track-num">6</span>
+                    </div>
+                    <div class="track-row">
+                      <button type="button" class="dot-btn" data-track="panic" data-val="5" aria-label="Panic 5" aria-pressed="false"></button>
+                      <span class="track-num">5</span>
+                    </div>
+                  </div>
+                  <div class="track-pill" title="Athletics Advantage">
+                    <svg viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true">
+                      <circle cx="15" cy="4.5" r="2.2" />
+                      <path d="M13.5 8.2l-3.8 1.2-2.2 2.8 1.6 1.2 1.6-1.9 1.6-.4-1.2 4.2-3.4 2.5 1.3 1.7 4-2.9 1.4-2.8 1.8 1.9-.6 3.9 2 .3.9-5.1-2.6-2.8.8-2.4 2.2 1.3 1.1-1.7-3.4-2.2c-.6-.4-1.3-.5-2.1-.2z" />
+                    </svg>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <polygon points="12,1 22,7 22,17 12,23 2,17 2,7" fill="#ffffff" />
+                      <text x="12" y="16.5" text-anchor="middle" font-size="13" font-weight="900" fill="#1a1a1a" font-family="Arial, sans-serif">A</text>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Light Half: 4 down to 1 -->
+              <div class="track-half-light">
+                <div class="track-row-light">
+                  <button type="button" class="dot-btn" data-track="panic" data-val="4" aria-label="Panic 4" aria-pressed="false"></button>
+                  <span class="track-num">4</span>
+                </div>
+                <div class="track-row-light">
+                  <button type="button" class="dot-btn" data-track="panic" data-val="3" aria-label="Panic 3" aria-pressed="false"></button>
+                  <span class="track-num">3</span>
+                </div>
+                <div class="track-row-light">
+                  <button type="button" class="dot-btn" data-track="panic" data-val="2" aria-label="Panic 2" aria-pressed="false"></button>
+                  <span class="track-num">2</span>
+                </div>
+                <div class="track-row-light">
+                  <button type="button" class="dot-btn" data-track="panic" data-val="1" aria-label="Panic 1" aria-pressed="false"></button>
+                  <span class="track-num">1</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="track-footer">
+              <div class="track-footer-label">Panic</div>
+              <svg class="track-footer-icon" viewBox="0 0 80 80" fill="#ffffff" aria-hidden="true">
+                <polygon points="40,4 47,25 65,11 56,31 77,28 60,42 76,56 54,53 58,74 42,58 31,76 31,54 10,63 23,44 4,37 25,32 14,13 34,25" />
+              </svg>
+            </div>
+          </div>
+
+          <!-- COLUMN 2: MENTAL SKILLS -->
+          <div class="skills-col col-mental">
+            <div class="skills-header">
+              <svg class="skills-header-icon" viewBox="0 0 90 66" fill="none" aria-hidden="true">
+                <path d="M44 10C34 5 20 8 15 18C9 21 6 30 11 37C10 45 18 52 27 50C31 55 40 55 44 50C49 55 58 55 62 50C71 52 79 45 78 37C83 30 80 21 74 18C69 8 55 5 45 10Z" fill="#ffffff" />
+                <path d="M44.5 11V50M26 20C30 22 31 28 26 31M20 34C26 35 28 41 24 44M36 22C34 28 38 33 43 32M34 40C37 38 41 40 43 44M63 20C59 22 58 28 63 31M69 34C63 35 61 41 65 44M53 22C55 28 51 33 46 32M55 40C52 38 48 40 46 44M56 50C59 55 64 59 68 61" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round" />
+              </svg>
+              <div class="skills-header-title">Mental Skills</div>
+            </div>
+
+            <div class="skills-grid">
+              <!-- Survival -->
+              <div class="skill-card">
+                <div class="skill-card-head">
+                  <span class="skill-name">Survival</span>
+                  <div class="skill-icon-badge" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none">
+                      <circle cx="12" cy="12" r="9.5" fill="#ffffff" />
+                      <polygon points="15.5,8.5 13.3,13.3 8.5,15.5 10.7,10.7" fill="#1a1a1a" />
+                      <circle cx="12" cy="12" r="1.2" fill="#ffffff" />
+                    </svg>
+                  </div>
+                </div>
+                <div class="skill-input-wrap">
+                  <input type="text" class="big-centered-input" data-field="skill_survival" aria-label="Survival" autocomplete="off" />
+                </div>
+                <div class="skill-footer-strip" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <rect x="3" y="9" width="18" height="6" rx="3" fill="#ffffff" transform="rotate(45 12 12)" />
+                    <rect x="3" y="9" width="18" height="6" rx="3" fill="#ffffff" transform="rotate(-45 12 12)" />
+                    <circle cx="12" cy="12" r="1.1" fill="#1a1a1a" />
+                  </svg>
+                  <svg viewBox="0 0 24 24">
+                    <polygon points="12,2 21,6.5 21,17.5 12,22 3,17.5 3,6.5" fill="#ffffff" />
+                    <polyline points="3,6.5 12,11 21,6.5" fill="none" stroke="#1a1a1a" stroke-width="1.4" />
+                    <line x1="12" y1="11" x2="12" y2="22" stroke="#1a1a1a" stroke-width="1.4" />
+                    <circle cx="12" cy="6.5" r="1.2" fill="#1a1a1a" />
+                    <circle cx="7.5" cy="14" r="1.1" fill="#1a1a1a" />
+                    <circle cx="16.5" cy="14" r="1.1" fill="#1a1a1a" />
+                  </svg>
+                </div>
+              </div>
+
+              <!-- Investigation -->
+              <div class="skill-card">
+                <div class="skill-card-head">
+                  <span class="skill-name">Investigation</span>
+                  <div class="skill-icon-badge" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none">
+                      <path d="M2 12C4.5 7.5 8 5.5 12 5.5C16 5.5 19.5 7.5 22 12C19.5 16.5 16 18.5 12 18.5C8 18.5 4.5 16.5 2 12Z" fill="#ffffff" />
+                      <circle cx="12" cy="12" r="3.5" fill="#1a1a1a" />
+                      <circle cx="13" cy="11" r="1" fill="#ffffff" />
+                    </svg>
+                  </div>
+                </div>
+                <div class="skill-input-wrap">
+                  <input type="text" class="big-centered-input" data-field="skill_investigation" aria-label="Investigation" autocomplete="off" />
+                </div>
+                <div class="skill-footer-strip" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M12 2C12 2 15 5.5 15 7.5C15 9.2 13.7 10.5 12 10.5C10.3 10.5 9 9.2 9 7.5C9 5.5 12 2 12 2Z" fill="#ffffff" />
+                    <rect x="8.5" y="11.5" width="7" height="10.5" rx="1" fill="#ffffff" />
+                  </svg>
+                  <svg viewBox="0 0 24 24">
+                    <polygon points="12,2 21,6.5 21,17.5 12,22 3,17.5 3,6.5" fill="#ffffff" />
+                    <polyline points="3,6.5 12,11 21,6.5" fill="none" stroke="#1a1a1a" stroke-width="1.4" />
+                    <line x1="12" y1="11" x2="12" y2="22" stroke="#1a1a1a" stroke-width="1.4" />
+                    <circle cx="12" cy="6.5" r="1.2" fill="#1a1a1a" />
+                    <circle cx="7.5" cy="14" r="1.1" fill="#1a1a1a" />
+                    <circle cx="16.5" cy="14" r="1.1" fill="#1a1a1a" />
+                  </svg>
+                </div>
+              </div>
+
+              <!-- Technology -->
+              <div class="skill-card">
+                <div class="skill-card-head">
+                  <span class="skill-name">Technology</span>
+                  <div class="skill-icon-badge" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="#ffffff">
+                      <path d="M14.5 4.2l5.3 5.3-2.2 2.2-1.8-1.8-8.2 8.2-2.4-2.4 8.2-8.2-1.8-1.8 2.9-1.5z" />
+                    </svg>
+                  </div>
+                </div>
+                <div class="skill-input-wrap">
+                  <input type="text" class="big-centered-input" data-field="skill_technology" aria-label="Technology" autocomplete="off" />
+                </div>
+              </div>
+
+              <!-- Academics -->
+              <div class="skill-card">
+                <div class="skill-card-head">
+                  <span class="skill-name">Academics</span>
+                  <div class="skill-icon-badge" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="#ffffff">
+                      <path d="M9 3h6v2h-1v4.5l5.2 8.7c.7 1.2-.1 2.8-1.5 2.8H6.3c-1.4 0-2.2-1.6-1.5-2.8L10 9.5V5H9V3zm2.5 8.2L8.4 16.5h7.2l-3.1-5.3h-1z" />
+                    </svg>
+                  </div>
+                </div>
+                <div class="skill-input-wrap">
+                  <input type="text" class="big-centered-input" data-field="skill_academics" aria-label="Academics" autocomplete="off" />
+                </div>
+              </div>
+
+              <!-- Medicine -->
+              <div class="skill-card">
+                <div class="skill-card-head">
+                  <span class="skill-name">Medicine</span>
+                  <div class="skill-icon-badge" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="#ffffff">
+                      <rect x="9.5" y="4" width="5" height="16" rx="1" />
+                      <rect x="4" y="9.5" width="16" height="5" rx="1" />
+                    </svg>
+                  </div>
+                </div>
+                <div class="skill-input-wrap">
+                  <input type="text" class="big-centered-input" data-field="skill_medicine" aria-label="Medicine" autocomplete="off" />
+                </div>
+                <div class="skill-footer-strip" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <rect x="3" y="9" width="18" height="6" rx="3" fill="#ffffff" transform="rotate(45 12 12)" />
+                    <rect x="3" y="9" width="18" height="6" rx="3" fill="#ffffff" transform="rotate(-45 12 12)" />
+                    <circle cx="12" cy="12" r="1.1" fill="#1a1a1a" />
+                  </svg>
+                  <svg viewBox="0 0 24 24">
+                    <polygon points="12,2 21,6.5 21,17.5 12,22 3,17.5 3,6.5" fill="#ffffff" />
+                    <polyline points="3,6.5 12,11 21,6.5" fill="none" stroke="#1a1a1a" stroke-width="1.4" />
+                    <line x1="12" y1="11" x2="12" y2="22" stroke="#1a1a1a" stroke-width="1.4" />
+                    <circle cx="12" cy="6.5" r="1.2" fill="#1a1a1a" />
+                    <circle cx="7.5" cy="14" r="1.1" fill="#1a1a1a" />
+                    <circle cx="16.5" cy="14" r="1.1" fill="#1a1a1a" />
+                  </svg>
+                  <svg viewBox="0 0 24 24">
+                    <polygon points="12,2 21,6.5 21,17.5 12,22 3,17.5 3,6.5" fill="#ffffff" />
+                    <polyline points="3,6.5 12,11 21,6.5" fill="none" stroke="#1a1a1a" stroke-width="1.4" />
+                    <line x1="12" y1="11" x2="12" y2="22" stroke="#1a1a1a" stroke-width="1.4" />
+                    <circle cx="12" cy="6.5" r="1.2" fill="#1a1a1a" />
+                    <circle cx="7.5" cy="14" r="1.1" fill="#1a1a1a" />
+                    <circle cx="16.5" cy="14" r="1.1" fill="#1a1a1a" />
+                  </svg>
+                </div>
+              </div>
+
+              <!-- Charisma -->
+              <div class="skill-card">
+                <div class="skill-card-head">
+                  <span class="skill-name">Charisma</span>
+                  <div class="skill-icon-badge" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="#ffffff">
+                      <path d="M12 20.5s-7.5-4.7-9-9.8C2.1 7 4.8 4 8 4c1.9 0 3.3 1 4 2.4C12.7 5 14.1 4 16 4c3.2 0 5.9 3 5 6.7-1.5 5.1-9 9.8-9 9.8z" />
+                    </svg>
+                  </div>
+                </div>
+                <div class="skill-input-wrap">
+                  <input type="text" class="big-centered-input" data-field="skill_charisma" aria-label="Charisma" autocomplete="off" />
+                </div>
+                <div class="skill-footer-strip" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M12 2C12 2 15 5.5 15 7.5C15 9.2 13.7 10.5 12 10.5C10.3 10.5 9 9.2 9 7.5C9 5.5 12 2 12 2Z" fill="#ffffff" />
+                    <rect x="8.5" y="11.5" width="7" height="10.5" rx="1" fill="#ffffff" />
+                  </svg>
+                  <svg viewBox="0 0 24 24">
+                    <polygon points="12,2 21,6.5 21,17.5 12,22 3,17.5 3,6.5" fill="#ffffff" />
+                    <polyline points="3,6.5 12,11 21,6.5" fill="none" stroke="#1a1a1a" stroke-width="1.4" />
+                    <line x1="12" y1="11" x2="12" y2="22" stroke="#1a1a1a" stroke-width="1.4" />
+                    <circle cx="12" cy="6.5" r="1.2" fill="#1a1a1a" />
+                    <circle cx="7.5" cy="14" r="1.1" fill="#1a1a1a" />
+                    <circle cx="16.5" cy="14" r="1.1" fill="#1a1a1a" />
+                  </svg>
+                  <svg viewBox="0 0 24 24">
+                    <polygon points="12,2 21,6.5 21,17.5 12,22 3,17.5 3,6.5" fill="#ffffff" />
+                    <polyline points="3,6.5 12,11 21,6.5" fill="none" stroke="#1a1a1a" stroke-width="1.4" />
+                    <line x1="12" y1="11" x2="12" y2="22" stroke="#1a1a1a" stroke-width="1.4" />
+                    <circle cx="12" cy="6.5" r="1.2" fill="#1a1a1a" />
+                    <circle cx="7.5" cy="14" r="1.1" fill="#1a1a1a" />
+                    <circle cx="16.5" cy="14" r="1.1" fill="#1a1a1a" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- COLUMN 3: CENTER (PLOT ARMOR, TICKETS, LUCK, HEALS) -->
+          <div class="center-col col-center">
+            <div class="plot-armor-block">
+              <div class="plot-armor-label">PLOT ARMOR<br />BREAKS</div>
+              <div class="shield-wrap">
+                <svg class="shield-svg" viewBox="0 0 100 104" aria-hidden="true">
+                  <path d="M50 4 L92 20 C90 56 76 82 50 98 C24 82 10 56 8 20 Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="4" />
+                </svg>
+                <input
+                  type="text"
+                  class="big-centered-input shield-input"
+                  data-field="plotArmorBreaks"
+                  aria-label="Plot Armor Breaks"
+                  maxlength="4"
+                  autocomplete="off"
+                />
+              </div>
+            </div>
+
+            <div class="tickets-box">
+              <div class="tickets-title">Tickets</div>
+              <div class="tickets-input-wrap">
+                <input type="text" class="big-centered-input" data-field="tickets" aria-label="Tickets" autocomplete="off" />
+              </div>
+            </div>
+
+            <!-- Luck 2x2 Rotated Diamonds -->
+            <div class="luck-block" aria-label="Luck Tracker">
+              <div class="luck-grid">
+                <button type="button" class="luck-diamond" data-toggle="luck_0" aria-label="Luck 1" aria-pressed="false"></button>
+                <button type="button" class="luck-diamond" data-toggle="luck_1" aria-label="Luck 2" aria-pressed="false"></button>
+                <button type="button" class="luck-diamond" data-toggle="luck_2" aria-label="Luck 3" aria-pressed="false"></button>
+                <button type="button" class="luck-diamond" data-toggle="luck_3" aria-label="Luck 4" aria-pressed="false"></button>
+              </div>
+              <div class="luck-label">Luck</div>
+            </div>
+
+            <!-- Panic Heals & Pain Heals -->
+            <div class="heals-row">
+              <div class="heal-box">
+                <div class="heal-title">Panic<br />Heals</div>
+                <div class="heal-icon-circle" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M12 2C12 2 15 5.5 15 7.5C15 9.2 13.7 10.5 12 10.5C10.3 10.5 9 9.2 9 7.5C9 5.5 12 2 12 2Z" fill="#ffffff" />
+                    <rect x="8.5" y="11.5" width="7" height="10.5" rx="1" fill="#ffffff" />
+                  </svg>
+                </div>
+                <div class="heal-diamonds">
+                  <button type="button" class="heal-diamond-btn" data-toggle="panicHeal_0" aria-label="Panic Heal 1" aria-pressed="false"></button>
+                  <button type="button" class="heal-diamond-btn" data-toggle="panicHeal_1" aria-label="Panic Heal 2" aria-pressed="false"></button>
+                </div>
+              </div>
+
+              <div class="heal-box">
+                <div class="heal-title">Pain<br />Heals</div>
+                <div class="heal-icon-circle" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <rect x="3" y="9" width="18" height="6" rx="3" fill="#ffffff" transform="rotate(45 12 12)" />
+                    <rect x="3" y="9" width="18" height="6" rx="3" fill="#ffffff" transform="rotate(-45 12 12)" />
+                    <circle cx="12" cy="12" r="1.2" fill="#1a1a1a" />
+                  </svg>
+                </div>
+                <div class="heal-diamonds">
+                  <button type="button" class="heal-diamond-btn" data-toggle="painHeal_0" aria-label="Pain Heal 1" aria-pressed="false"></button>
+                  <button type="button" class="heal-diamond-btn" data-toggle="painHeal_1" aria-label="Pain Heal 2" aria-pressed="false"></button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- COLUMN 4: PHYSICAL SKILLS -->
+          <div class="skills-col col-physical">
+            <div class="skills-header">
+              <svg class="skills-header-icon" viewBox="0 0 60 60" fill="#ffffff" aria-hidden="true">
+                <circle cx="30" cy="10" r="6.5" />
+                <rect x="10" y="19" width="40" height="6.5" rx="3.2" />
+                <rect x="25.5" y="21" width="9" height="18" rx="2" />
+                <polygon points="25.5,37 30,37 26.5,56 21.5,56" />
+                <polygon points="30,37 34.5,37 38.5,56 33.5,56" />
+              </svg>
+              <div class="skills-header-title">Physical Skills</div>
+            </div>
+
+            <div class="skills-grid">
+              <!-- Quickness -->
+              <div class="skill-card">
+                <div class="skill-card-head">
+                  <span class="skill-name">Quickness</span>
+                  <div class="skill-icon-badge" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="#ffffff"><polygon points="13,2 5,13 11,13 9,22 19,10 13,10" /></svg>
+                  </div>
+                </div>
+                <div class="skill-input-wrap">
+                  <input type="text" class="big-centered-input" data-field="skill_quickness" aria-label="Quickness" autocomplete="off" />
+                </div>
+              </div>
+
+              <!-- Hand Eye -->
+              <div class="skill-card">
+                <div class="skill-card-head">
+                  <span class="skill-name">Hand Eye</span>
+                  <div class="skill-icon-badge" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2">
+                      <circle cx="12" cy="12" r="7" />
+                      <circle cx="12" cy="12" r="2.2" fill="#ffffff" stroke="none" />
+                      <line x1="12" y1="2" x2="12" y2="7" />
+                      <line x1="12" y1="17" x2="12" y2="22" />
+                      <line x1="2" y1="12" x2="7" y2="12" />
+                      <line x1="17" y1="12" x2="22" y2="12" />
+                    </svg>
+                  </div>
+                </div>
+                <div class="skill-input-wrap">
+                  <input type="text" class="big-centered-input" data-field="skill_handeye" aria-label="Hand Eye" autocomplete="off" />
+                </div>
+              </div>
+
+              <!-- Resistance -->
+              <div class="skill-card">
+                <div class="skill-card-head">
+                  <span class="skill-name">Resistance</span>
+                  <div class="skill-icon-badge" aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                      <path d="M12 20.5s-7.5-4.7-9-9.8C2.1 7 4.8 4 8 4c1.9 0 3.3 1 4 2.4C12.7 5 14.1 4 16 4c3.2 0 5.9 3 5 6.7-1.5 5.1-9 9.8-9 9.8z" fill="#ffffff" />
+                      <polyline points="4.5,12 8.5,12 10.2,8.8 12.2,15.2 14,11 15.8,12 19.5,12" fill="none" stroke="#1a1a1a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </div>
+                </div>
+                <div class="skill-input-wrap">
+                  <input type="text" class="big-centered-input" data-field="skill_resistance" aria-label="Resistance" autocomplete="off" />
+                </div>
+              </div>
+
+              <!-- Fight -->
+              <div class="skill-card">
+                <div class="skill-card-head">
+                  <span class="skill-name">Fight</span>
+                  <div class="skill-icon-badge" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="#ffffff">
+                      <path d="M6 10.5c0-1.4 1-2.5 2.2-2.5.4 0 .8.1 1.1.3.3-.8 1-1.3 1.9-1.3.6 0 1.2.3 1.6.7.4-.4 1-.7 1.6-.7 1.1 0 2 .9 2 2v.4c.3-.1.6-.2.9-.2 1.2 0 2.2 1 2.2 2.2v3.1c0 3.1-2.4 5.5-5.5 5.5h-2.5c-3 0-5.5-2.3-5.5-5.3v-4.2z" />
+                    </svg>
+                  </div>
+                </div>
+                <div class="skill-input-wrap">
+                  <input type="text" class="big-centered-input" data-field="skill_fight" aria-label="Fight" autocomplete="off" />
+                </div>
+              </div>
+
+              <!-- Athletics -->
+              <div class="skill-card">
+                <div class="skill-card-head">
+                  <span class="skill-name">Athletics</span>
+                  <div class="skill-icon-badge" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="#ffffff">
+                      <circle cx="15" cy="4.5" r="2.2" />
+                      <path d="M13.5 8.2l-3.8 1.2-2.2 2.8 1.6 1.2 1.6-1.9 1.6-.4-1.2 4.2-3.4 2.5 1.3 1.7 4-2.9 1.4-2.8 1.8 1.9-.6 3.9 2 .3.9-5.1-2.6-2.8.8-2.4 2.2 1.3 1.1-1.7-3.4-2.2c-.6-.4-1.3-.5-2.1-.2z" />
+                    </svg>
+                  </div>
+                </div>
+                <div class="skill-input-wrap">
+                  <input type="text" class="big-centered-input" data-field="skill_athletics" aria-label="Athletics" autocomplete="off" />
+                </div>
+              </div>
+
+              <!-- Carefulness -->
+              <div class="skill-card">
+                <div class="skill-card-head">
+                  <span class="skill-name">Carefulness</span>
+                  <div class="skill-icon-badge" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="#ffffff">
+                      <path d="M10 3h5v9.5c0 1.2.8 2 2.2 2.7 1.3.6 2.3 1.4 2.3 2.7 0 1.6-1.4 2.6-3.3 2.6-2.4 0-4.9-.8-6.4-2.1C8.8 17.5 8.5 16.3 8.8 15L10 3z" />
+                    </svg>
+                  </div>
+                </div>
+                <div class="skill-input-wrap">
+                  <input type="text" class="big-centered-input" data-field="skill_carefulness" aria-label="Carefulness" autocomplete="off" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- COLUMN 5: PAIN TRACK (Horizontal Mirror of Panic) -->
+          <div class="track-col col-pain">
+            <div class="track-box" aria-label="Pain Track">
+              <div class="track-half-dark">
+                <!-- Rows 10 & 9 -->
+                <div class="track-pair mirror">
+                  <div class="track-pill" title="Hand Eye Disadvantage">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" aria-hidden="true">
+                      <circle cx="12" cy="12" r="7" />
+                      <circle cx="12" cy="12" r="2.2" fill="#ffffff" stroke="none" />
+                      <line x1="12" y1="2" x2="12" y2="7" />
+                      <line x1="12" y1="17" x2="12" y2="22" />
+                      <line x1="2" y1="12" x2="7" y2="12" />
+                      <line x1="17" y1="12" x2="22" y2="12" />
+                    </svg>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <polygon points="12,1 22,7 22,17 12,23 2,17 2,7" fill="#ffffff" />
+                      <text x="12" y="16.5" text-anchor="middle" font-size="13" font-weight="900" fill="#1a1a1a" font-family="Arial, sans-serif">D</text>
+                    </svg>
+                  </div>
+                  <div class="track-pair-rows">
+                    <div class="track-row mirror">
+                      <span class="track-num">10</span>
+                      <button type="button" class="dot-btn" data-track="pain" data-val="10" aria-label="Pain 10" aria-pressed="false"></button>
+                    </div>
+                    <div class="track-row mirror">
+                      <span class="track-num">9</span>
+                      <button type="button" class="dot-btn" data-track="pain" data-val="9" aria-label="Pain 9" aria-pressed="false"></button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Rows 8 & 7 -->
+                <div class="track-pair mirror">
+                  <div class="track-pill" title="Fight Disadvantage">
+                    <svg viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true">
+                      <path d="M6 10.5c0-1.4 1-2.5 2.2-2.5.4 0 .8.1 1.1.3.3-.8 1-1.3 1.9-1.3.6 0 1.2.3 1.6.7.4-.4 1-.7 1.6-.7 1.1 0 2 .9 2 2v.4c.3-.1.6-.2.9-.2 1.2 0 2.2 1 2.2 2.2v3.1c0 3.1-2.4 5.5-5.5 5.5h-2.5c-3 0-5.5-2.3-5.5-5.3v-4.2z" />
+                    </svg>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <polygon points="12,1 22,7 22,17 12,23 2,17 2,7" fill="#ffffff" />
+                      <text x="12" y="16.5" text-anchor="middle" font-size="13" font-weight="900" fill="#1a1a1a" font-family="Arial, sans-serif">D</text>
+                    </svg>
+                  </div>
+                  <div class="track-pair-rows">
+                    <div class="track-row mirror">
+                      <span class="track-num">8</span>
+                      <button type="button" class="dot-btn" data-track="pain" data-val="8" aria-label="Pain 8" aria-pressed="false"></button>
+                    </div>
+                    <div class="track-row mirror">
+                      <span class="track-num">7</span>
+                      <button type="button" class="dot-btn" data-track="pain" data-val="7" aria-label="Pain 7" aria-pressed="false"></button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Rows 6 & 5 -->
+                <div class="track-pair mirror">
+                  <div class="track-pill" title="Carefulness Disadvantage">
+                    <svg viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true">
+                      <path d="M10 3h5v9.5c0 1.2.8 2 2.2 2.7 1.3.6 2.3 1.4 2.3 2.7 0 1.6-1.4 2.6-3.3 2.6-2.4 0-4.9-.8-6.4-2.1C8.8 17.5 8.5 16.3 8.8 15L10 3z" />
+                    </svg>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <polygon points="12,1 22,7 22,17 12,23 2,17 2,7" fill="#ffffff" />
+                      <text x="12" y="16.5" text-anchor="middle" font-size="13" font-weight="900" fill="#1a1a1a" font-family="Arial, sans-serif">D</text>
+                    </svg>
+                  </div>
+                  <div class="track-pair-rows">
+                    <div class="track-row mirror">
+                      <span class="track-num">6</span>
+                      <button type="button" class="dot-btn" data-track="pain" data-val="6" aria-label="Pain 6" aria-pressed="false"></button>
+                    </div>
+                    <div class="track-row mirror">
+                      <span class="track-num">5</span>
+                      <button type="button" class="dot-btn" data-track="pain" data-val="5" aria-label="Pain 5" aria-pressed="false"></button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Light Half: 4 down to 1 -->
+              <div class="track-half-light">
+                <div class="track-row-light mirror">
+                  <span class="track-num">4</span>
+                  <button type="button" class="dot-btn" data-track="pain" data-val="4" aria-label="Pain 4" aria-pressed="false"></button>
+                </div>
+                <div class="track-row-light mirror">
+                  <span class="track-num">3</span>
+                  <button type="button" class="dot-btn" data-track="pain" data-val="3" aria-label="Pain 3" aria-pressed="false"></button>
+                </div>
+                <div class="track-row-light mirror">
+                  <span class="track-num">2</span>
+                  <button type="button" class="dot-btn" data-track="pain" data-val="2" aria-label="Pain 2" aria-pressed="false"></button>
+                </div>
+                <div class="track-row-light mirror">
+                  <span class="track-num">1</span>
+                  <button type="button" class="dot-btn" data-track="pain" data-val="1" aria-label="Pain 1" aria-pressed="false"></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="track-footer">
+              <div class="track-footer-label">Pain</div>
+              <svg class="track-footer-icon" viewBox="0 0 80 80" fill="none" stroke="#ffffff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M16 32 Q32 32 32 16" />
+                <path d="M64 32 Q48 32 48 16" />
+                <path d="M16 48 Q32 48 32 64" />
+                <path d="M64 48 Q48 48 48 64" />
+              </svg>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. BOTTOM INVENTORY SECTION -->
+        <section class="inventory-section" aria-label="Inventory">
+          <div class="inventory-headers">
+            <div class="inv-header-cell">
+              <span>Tactical</span>
+              <svg viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true"><polygon points="13,2 5,13 11,13 9,22 19,10 13,10" /></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <polygon points="12,1 22,7 22,17 12,23 2,17 2,7" fill="#ffffff" />
+                <text x="12" y="16.5" text-anchor="middle" font-size="13" font-weight="900" fill="#1a1a1a" font-family="Arial, sans-serif">A</text>
+              </svg>
+            </div>
+            <div class="inv-header-cell">
+              <span>Ready to Use</span>
+            </div>
+            <div class="inv-header-cell">
+              <span>Stowed</span>
+              <svg viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true"><polygon points="13,2 5,13 11,13 9,22 19,10 13,10" /></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <polygon points="12,1 22,7 22,17 12,23 2,17 2,7" fill="#ffffff" />
+                <text x="12" y="16.5" text-anchor="middle" font-size="13" font-weight="900" fill="#1a1a1a" font-family="Arial, sans-serif">D</text>
+              </svg>
+            </div>
+          </div>
+
+          <div class="inventory-grid">
+            <!-- Left Tall Box: Tactical (5 weight icons) -->
+            <div class="inv-col-wrap">
+              <div class="mobile-inv-label">
+                <span>Tactical</span>
+                <svg viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true"><polygon points="13,2 5,13 11,13 9,22 19,10 13,10" /></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,1 22,7 22,17 12,23 2,17 2,7" fill="#ffffff" /><text x="12" y="16.5" text-anchor="middle" font-size="13" font-weight="900" fill="#1a1a1a">A</text></svg>
+              </div>
+              <div class="inv-box inv-box-tactical">
+                <textarea class="inv-textarea" data-field="inv_tactical" aria-label="Tactical inventory"></textarea>
+                <div class="weight-cutout weight-cutout-5" data-weight-group="tactical" data-weight-count="5" data-weight-layout="5"></div>
+              </div>
+            </div>
+
+            <!-- Center Column: Ready to Use (4) + Pack (8) -->
+            <div class="inv-center-stack">
+              <div class="mobile-inv-label"><span>Ready to Use</span></div>
+              <div class="inv-box inv-box-ready">
+                <textarea class="inv-textarea" data-field="inv_ready" aria-label="Ready to Use inventory"></textarea>
+                <div class="weight-cutout" data-weight-group="ready" data-weight-count="4"></div>
+              </div>
+
+              <div class="inv-box inv-box-pack">
+                <textarea class="inv-textarea" data-field="inv_pack" aria-label="Pack inventory"></textarea>
+                <div class="weight-cutout weight-cutout-8" data-weight-group="pack" data-weight-count="8"></div>
+              </div>
+            </div>
+
+            <!-- Right Tall Box: Stowed (4 weight icons) -->
+            <div class="inv-col-wrap">
+              <div class="mobile-inv-label">
+                <span>Stowed</span>
+                <svg viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true"><polygon points="13,2 5,13 11,13 9,22 19,10 13,10" /></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,1 22,7 22,17 12,23 2,17 2,7" fill="#ffffff" /><text x="12" y="16.5" text-anchor="middle" font-size="13" font-weight="900" fill="#1a1a1a">D</text></svg>
+              </div>
+              <div class="inv-box inv-box-stowed">
+                <textarea class="inv-textarea" data-field="inv_stowed" aria-label="Stowed inventory"></textarea>
+                <div class="weight-cutout" data-weight-group="stowed" data-weight-count="4"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pack Label Directly Beneath Center Column -->
+          <div class="pack-footer-label">
+            <span>Pack</span>
+            <svg viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true"><polygon points="13,2 5,13 11,13 9,22 19,10 13,10" /></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <polygon points="12,1 22,7 22,17 12,23 2,17 2,7" fill="#ffffff" />
+              <text x="12" y="16.5" text-anchor="middle" font-size="13" font-weight="900" fill="#1a1a1a" font-family="Arial, sans-serif">D</text>
+            </svg>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Custom Confirmation Modal -->
+  <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <h2 id="modalTitle" class="modal-title">Confirm Action</h2>
+      <p id="modalMessage" class="modal-message"></p>
+      <div class="modal-actions">
+        <button type="button" id="modalCancel" class="tb-btn">Cancel</button>
+        <button type="button" id="modalConfirm" class="tb-btn tb-btn-danger">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Share Link Fallback Modal (for sandboxed environments where clipboard is blocked) -->
+  <div id="shareModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
+    <div class="modal-card">
+      <h2 id="shareModalTitle" class="modal-title">Share Character Link</h2>
+      <p class="modal-message">Copy the link below to share this character sheet with your friends:</p>
+      <input type="text" id="shareFallbackInput" class="share-fallback-input" readonly aria-label="Shareable character link" />
+      <div class="modal-actions">
+        <button type="button" id="shareModalClose" class="tb-btn tb-btn-primary">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================================
+         CONSTANTS & IN-MEMORY FALLBACK STORE
+         ========================================================= */
+      var STORAGE_KEY = 'shock_character_sheets_v1';
+      var memoryFallbackStore = null;
+
+      var WEIGHT_SVG =
+        '<svg viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true">' +
+          '<path d="M9 6.5C9 4.6 10.3 3.2 12 3.2C13.7 3.2 15 4.6 15 6.5H13.3C13.3 5.5 12.7 4.8 12 4.8C11.3 4.8 10.7 5.5 10.7 6.5H9Z" />' +
+          '<path d="M7.2 7.5H16.8L19 18.8C19.2 19.9 18.4 21 17.2 21H6.8C5.6 21 4.8 19.9 5 18.8L7.2 7.5Z" />' +
+        '</svg>';
+
+      var appState = {
+        activeId: null,
+        trackMode: 'fillup',
+        characters: {}
+      };
+
+      var viewingSharedSheet = null;
+      var pendingModalAction = null;
+      var toastTimer = null;
+
+      /* =========================================================
+         SANDBOX-SAFE STORAGE & URL HELPERS
+         ========================================================= */
+      function safeGetStorage(key) {
+        try {
+          return window.localStorage.getItem(key);
+        } catch (e) {
+          return memoryFallbackStore;
+        }
+      }
+
+      function safeSetStorage(key, value) {
+        memoryFallbackStore = value;
+        try {
+          window.localStorage.setItem(key, value);
+        } catch (e) {
+          // Sandboxed iframe: silently rely on in-memory store
+        }
+      }
+
+      function safeGetHash() {
+        try {
+          return window.location.hash || '';
+        } catch (e) {
+          return '';
+        }
+      }
+
+      function safeClearHash() {
+        try {
+          if (window.history && typeof window.history.replaceState === 'function') {
+            window.history.replaceState(null, '', window.location.pathname + window.location.search);
+          } else {
+            window.location.hash = '';
+          }
+        } catch (e) {
+          // Ignore in restricted iframe
+        }
+      }
+
+      function safeGetBaseUrl() {
+        try {
+          return window.location.href.split('#')[0];
+        } catch (e) {
+          return 'index.html';
+        }
+      }
+
+      /* =========================================================
+         DATA MODEL HELPERS
+         ========================================================= */
+      function generateId() {
+        return 'char_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      }
+
+      function createBlankSheet(name) {
+        return {
+          version: 1,
+          fields: {
+            characterName: name || '',
+            plotArmorBreaks: '',
+            tickets: '',
+            skill_survival: '',
+            skill_investigation: '',
+            skill_technology: '',
+            skill_academics: '',
+            skill_medicine: '',
+            skill_charisma: '',
+            skill_quickness: '',
+            skill_handeye: '',
+            skill_resistance: '',
+            skill_fight: '',
+            skill_athletics: '',
+            skill_carefulness: '',
+            inv_tactical: '',
+            inv_ready: '',
+            inv_pack: '',
+            inv_stowed: ''
+          },
+          tracks: {
+            panic: [false, false, false, false, false, false, false, false, false, false],
+            pain: [false, false, false, false, false, false, false, false, false, false]
+          },
+          toggles: {
+            luck_0: false,
+            luck_1: false,
+            luck_2: false,
+            luck_3: false,
+            panicHeal_0: false,
+            panicHeal_1: false,
+            painHeal_0: false,
+            painHeal_1: false
+          },
+          weights: {
+            tactical: [false, false, false, false, false],
+            ready: [false, false, false, false],
+            pack: [false, false, false, false, false, false, false, false],
+            stowed: [false, false, false, false]
+          }
+        };
+      }
+
+      function normalizeSheet(raw) {
+        var blank = createBlankSheet('');
+        if (!raw || typeof raw !== 'object') return blank;
+        if (raw.fields && typeof raw.fields === 'object') {
+          Object.keys(blank.fields).forEach(function (key) {
+            if (typeof raw.fields[key] === 'string') {
+              blank.fields[key] = raw.fields[key];
+            }
+          });
+        }
+        if (raw.tracks && typeof raw.tracks === 'object') {
+          ['panic', 'pain'].forEach(function (t) {
+            if (Array.isArray(raw.tracks[t]) && raw.tracks[t].length === 10) {
+              blank.tracks[t] = raw.tracks[t].map(Boolean);
+            }
+          });
+        }
+        if (raw.toggles && typeof raw.toggles === 'object') {
+          Object.keys(blank.toggles).forEach(function (key) {
+            blank.toggles[key] = Boolean(raw.toggles[key]);
+          });
+        }
+        if (raw.weights && typeof raw.weights === 'object') {
+          Object.keys(blank.weights).forEach(function (grp) {
+            if (Array.isArray(raw.weights[grp]) && raw.weights[grp].length === blank.weights[grp].length) {
+              blank.weights[grp] = raw.weights[grp].map(Boolean);
+            }
+          });
+        }
+        return blank;
+      }
+
+      function getCurrentSheet() {
+        if (viewingSharedSheet) return viewingSharedSheet;
+        return appState.characters[appState.activeId];
+      }
+
+      function showToast(msg) {
+        var el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          el.classList.remove('show');
+        }, 2500);
+      }
+
+      function openConfirmModal(title, message, confirmLabel, onConfirm) {
+        document.getElementById('modalTitle').textContent = title;
+        document.getElementById('modalMessage').textContent = message;
+        document.getElementById('modalConfirm').textContent = confirmLabel;
+        pendingModalAction = onConfirm;
+        document.getElementById('confirmModal').classList.add('open');
+      }
+
+      function closeConfirmModal() {
+        document.getElementById('confirmModal').classList.remove('open');
+        pendingModalAction = null;
+      }
+
+      function openShareFallbackModal(url) {
+        var input = document.getElementById('shareFallbackInput');
+        input.value = url;
+        document.getElementById('shareModal').classList.add('open');
+        setTimeout(function () {
+          input.focus();
+          input.select();
+        }, 50);
+      }
+
+      function closeShareFallbackModal() {
+        document.getElementById('shareModal').classList.remove('open');
+      }
+
+      /* =========================================================
+         URL-SAFE BASE64 ENCODE / DECODE
+         ========================================================= */
+      function encodeSheetToHash(sheet) {
+        var json = JSON.stringify(sheet);
+        var bytes = new TextEncoder().encode(json);
+        var binary = '';
+        for (var i = 0; i < bytes.length; i++) {
+          binary += String.fromCharCode(bytes[i]);
+        }
+        return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      }
+
+      function decodeSheetFromHash(encoded) {
+        var base64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+        while (base64.length % 4) base64 += '=';
+        var binary = atob(base64);
+        var bytes = new Uint8Array(binary.length);
+        for (var i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        var json = new TextDecoder().decode(bytes);
+        return normalizeSheet(JSON.parse(json));
+      }
+
+      function copyTextSafely(text, onSuccess, onFail) {
+        try {
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            navigator.clipboard.writeText(text).then(onSuccess).catch(function () {
+              fallbackExecCommandCopy(text, onSuccess, onFail);
+            });
+            return;
+          }
+        } catch (e) {
+          // Fall through to execCommand
+        }
+        fallbackExecCommandCopy(text, onSuccess, onFail);
+      }
+
+      function fallbackExecCommandCopy(text, onSuccess, onFail) {
+        var temp = document.createElement('textarea');
+        temp.value = text;
+        temp.setAttribute('readonly', '');
+        temp.style.position = 'fixed';
+        temp.style.left = '-9999px';
+        document.body.appendChild(temp);
+        temp.select();
+        var ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } catch (e) {
+          ok = false;
+        }
+        document.body.removeChild(temp);
+        if (ok) {
+          onSuccess();
+        } else {
+          onFail();
+        }
+      }
+
+      /* =========================================================
+         PERSISTENCE
+         ========================================================= */
+      function saveState() {
+        var serialized = JSON.stringify(appState);
+        safeSetStorage(STORAGE_KEY, serialized);
+        var statusEl = document.getElementById('saveStatus');
+        if (statusEl) {
+          statusEl.textContent = 'Saved';
+        }
+      }
+
+      function loadState() {
+        var raw = safeGetStorage(STORAGE_KEY);
+        if (raw) {
+          try {
+            var parsed = JSON.parse(raw);
+            if (parsed && parsed.characters && typeof parsed.characters === 'object') {
+              appState.trackMode = parsed.trackMode === 'individual' ? 'individual' : 'fillup';
+              appState.characters = {};
+              Object.keys(parsed.characters).forEach(function (id) {
+                appState.characters[id] = normalizeSheet(parsed.characters[id]);
+              });
+              var ids = Object.keys(appState.characters);
+              if (ids.length > 0) {
+                appState.activeId = parsed.activeId && appState.characters[parsed.activeId] ? parsed.activeId : ids[0];
+                return;
+              }
+            }
+          } catch (e) {
+            // Reset cleanly if corrupted
+          }
+        }
+        var firstId = generateId();
+        appState.characters = {};
+        appState.characters[firstId] = createBlankSheet('');
+        appState.activeId = firstId;
+        saveState();
+      }
+
+      /* =========================================================
+         RENDERING
+         ========================================================= */
+      function buildWeightButtons() {
+        var cutouts = document.querySelectorAll('.weight-cutout');
+        cutouts.forEach(function (container) {
+          var group = container.getAttribute('data-weight-group');
+          var count = parseInt(container.getAttribute('data-weight-count'), 10);
+          var layout = container.getAttribute('data-weight-layout');
+          container.innerHTML = '';
+
+          // For Tactical (5 icons): 1 on top-right, 2 on row 2, 2 on row 3
+          if (layout === '5') {
+            var spacer = document.createElement('div');
+            spacer.className = 'weight-spacer';
+            spacer.setAttribute('aria-hidden', 'true');
+            container.appendChild(spacer);
+          }
+
+          for (var i = 0; i < count; i++) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'weight-btn';
+            btn.setAttribute('data-weight-group', group);
+            btn.setAttribute('data-weight-index', String(i));
+            btn.setAttribute('aria-label', group + ' weight slot ' + (i + 1));
+            btn.setAttribute('aria-pressed', 'false');
+            btn.innerHTML = WEIGHT_SVG;
+            container.appendChild(btn);
+          }
+        });
+      }
+
+      function renderRosterSelect() {
+        var select = document.getElementById('rosterSelect');
+        select.innerHTML = '';
+        var ids = Object.keys(appState.characters);
+        ids.forEach(function (id, idx) {
+          var sheet = appState.characters[id];
+          var opt = document.createElement('option');
+          opt.value = id;
+          var displayName = (sheet.fields.characterName || '').trim();
+          opt.textContent = displayName || 'Unnamed Character ' + (idx + 1);
+          if (!viewingSharedSheet && id === appState.activeId) {
+            opt.selected = true;
+          }
+          select.appendChild(opt);
+        });
+      }
+
+      function renderTrackModeToggle() {
+        var btnFill = document.getElementById('modeFillUp');
+        var btnInd = document.getElementById('modeIndividual');
+        btnFill.classList.toggle('active', appState.trackMode === 'fillup');
+        btnInd.classList.toggle('active', appState.trackMode === 'individual');
+      }
+
+      function renderSheet() {
+        var sheet = getCurrentSheet();
+        if (!sheet) return;
+
+        // Text inputs & textareas
+        document.querySelectorAll('[data-field]').forEach(function (el) {
+          var key = el.getAttribute('data-field');
+          var val = sheet.fields[key] || '';
+          if (el.value !== val) {
+            el.value = val;
+          }
+        });
+
+        // Panic & Pain track dots
+        document.querySelectorAll('.dot-btn[data-track]').forEach(function (btn) {
+          var track = btn.getAttribute('data-track');
+          var val = parseInt(btn.getAttribute('data-val'), 10);
+          var active = Boolean(sheet.tracks[track] && sheet.tracks[track][val - 1]);
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+
+        // Luck & Heal diamonds
+        document.querySelectorAll('[data-toggle]').forEach(function (btn) {
+          var key = btn.getAttribute('data-toggle');
+          var active = Boolean(sheet.toggles[key]);
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+
+        // Inventory weight icons
+        document.querySelectorAll('.weight-btn[data-weight-group]').forEach(function (btn) {
+          var grp = btn.getAttribute('data-weight-group');
+          var idx = parseInt(btn.getAttribute('data-weight-index'), 10);
+          var active = Boolean(sheet.weights[grp] && sheet.weights[grp][idx]);
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+
+        // Shared banner
+        var banner = document.getElementById('sharedBanner');
+        banner.classList.toggle('visible', Boolean(viewingSharedSheet));
+
+        renderRosterSelect();
+        renderTrackModeToggle();
+      }
+
+      /* =========================================================
+         EVENT HANDLERS
+         ========================================================= */
+      function bindEvents() {
+        // Text input & textarea updates (delegated)
+        document.addEventListener('input', function (e) {
+          var target = e.target;
+          if (!target || !target.hasAttribute('data-field')) return;
+          var sheet = getCurrentSheet();
+          if (!sheet) return;
+          var field = target.getAttribute('data-field');
+          sheet.fields[field] = target.value;
+          if (!viewingSharedSheet) {
+            saveState();
+            if (field === 'characterName') {
+              renderRosterSelect();
+            }
+          }
+        });
+
+        // Interactive dots, diamonds, and weight icons (delegated)
+        document.addEventListener('click', function (e) {
+          var sheet = getCurrentSheet();
+          if (!sheet) return;
+
+          var dotBtn = e.target.closest('.dot-btn[data-track]');
+          if (dotBtn) {
+            var track = dotBtn.getAttribute('data-track');
+            var val = parseInt(dotBtn.getAttribute('data-val'), 10);
+            var arr = sheet.tracks[track];
+            if (!arr) return;
+
+            if (appState.trackMode === 'fillup') {
+              // Find highest currently active dot
+              var highest = 0;
+              for (var i = 9; i >= 0; i--) {
+                if (arr[i]) {
+                  highest = i + 1;
+                  break;
+                }
+              }
+              var newLevel = highest === val ? 0 : val;
+              for (var j = 0; j < 10; j++) {
+                arr[j] = j < newLevel;
+              }
+            } else {
+              arr[val - 1] = !arr[val - 1];
+            }
+
+            if (!viewingSharedSheet) saveState();
+            renderSheet();
+            return;
+          }
+
+          var toggleBtn = e.target.closest('[data-toggle]');
+          if (toggleBtn) {
+            var key = toggleBtn.getAttribute('data-toggle');
+            sheet.toggles[key] = !sheet.toggles[key];
+            if (!viewingSharedSheet) saveState();
+            renderSheet();
+            return;
+          }
+
+          var weightBtn = e.target.closest('.weight-btn[data-weight-group]');
+          if (weightBtn) {
+            var grp = weightBtn.getAttribute('data-weight-group');
+            var idx = parseInt(weightBtn.getAttribute('data-weight-index'), 10);
+            if (sheet.weights[grp]) {
+              sheet.weights[grp][idx] = !sheet.weights[grp][idx];
+              if (!viewingSharedSheet) saveState();
+              renderSheet();
+            }
+          }
+        });
+
+        // Roster switcher
+        document.getElementById('rosterSelect').addEventListener('change', function (e) {
+          viewingSharedSheet = null;
+          safeClearHash();
+          appState.activeId = e.target.value;
+          saveState();
+          renderSheet();
+        });
+
+        // + New character
+        document.getElementById('btnNew').addEventListener('click', function () {
+          viewingSharedSheet = null;
+          safeClearHash();
+          var newId = generateId();
+          appState.characters[newId] = createBlankSheet('');
+          appState.activeId = newId;
+          saveState();
+          renderSheet();
+          showToast('Created new character sheet');
+          var nameInput = document.getElementById('characterName');
+          if (nameInput) nameInput.focus();
+        });
+
+        // Delete character
+        document.getElementById('btnDelete').addEventListener('click', function () {
+          var ids = Object.keys(appState.characters);
+          var current = getCurrentSheet();
+          var label = (current && current.fields.characterName) || 'this character';
+
+          openConfirmModal(
+            'Delete Character',
+            'Are you sure you want to permanently delete "' + label + '"?',
+            'Delete',
+            function () {
+              if (viewingSharedSheet) {
+                viewingSharedSheet = null;
+                safeClearHash();
+                renderSheet();
+                showToast('Closed shared character');
+                return;
+              }
+              delete appState.characters[appState.activeId];
+              var remaining = Object.keys(appState.characters);
+              if (remaining.length === 0) {
+                var freshId = generateId();
+                appState.characters[freshId] = createBlankSheet('');
+                appState.activeId = freshId;
+              } else {
+                appState.activeId = remaining[0];
+              }
+              saveState();
+              renderSheet();
+              showToast('Character deleted');
+            }
+          );
+        });
+
+        // Track mode buttons
+        document.getElementById('modeFillUp').addEventListener('click', function () {
+          appState.trackMode = 'fillup';
+          saveState();
+          renderTrackModeToggle();
+          showToast('Track Mode: Fill Up');
+        });
+
+        document.getElementById('modeIndividual').addEventListener('click', function () {
+          appState.trackMode = 'individual';
+          saveState();
+          renderTrackModeToggle();
+          showToast('Track Mode: Individual');
+        });
+
+        // Share Link
+        document.getElementById('btnShare').addEventListener('click', function () {
+          var sheet = getCurrentSheet();
+          if (!sheet) return;
+          try {
+            var encoded = encodeSheetToHash(sheet);
+            var url = safeGetBaseUrl() + '#sheet=' + encoded;
+            copyTextSafely(
+              url,
+              function () {
+                showToast('Share link copied to clipboard!');
+              },
+              function () {
+                openShareFallbackModal(url);
+              }
+            );
+          } catch (err) {
+            showToast('Could not generate share link');
+          }
+        });
+
+        // Export JSON
+        document.getElementById('btnExport').addEventListener('click', function () {
+          var sheet = getCurrentSheet();
+          if (!sheet) return;
+          try {
+            var blob = new Blob([JSON.stringify(sheet, null, 2)], { type: 'application/json' });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            var safeName = (sheet.fields.characterName || 'shock-character')
+              .trim()
+              .toLowerCase()
+              .replace(/[^a-z0-9]+/g, '-');
+            a.href = url;
+            a.download = (safeName || 'shock-character') + '.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Exported JSON file');
+          } catch (err) {
+            showToast('Export failed in this browser');
+          }
+        });
+
+        // Import JSON
+        var importInput = document.getElementById('importFileInput');
+        document.getElementById('btnImport').addEventListener('click', function () {
+          importInput.value = '';
+          importInput.click();
+        });
+
+        importInput.addEventListener('change', function (e) {
+          var file = e.target.files && e.target.files[0];
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function (ev) {
+            try {
+              var parsed = JSON.parse(ev.target.result);
+              var imported = normalizeSheet(parsed);
+              var newId = generateId();
+              viewingSharedSheet = null;
+              safeClearHash();
+              appState.characters[newId] = imported;
+              appState.activeId = newId;
+              saveState();
+              renderSheet();
+              showToast('Imported character sheet');
+            } catch (err) {
+              showToast('Invalid JSON character file');
+            }
+          };
+          reader.readAsText(file);
+        });
+
+        // Print
+        document.getElementById('btnPrint').addEventListener('click', function () {
+          try {
+            window.print();
+          } catch (err) {
+            showToast('Print is blocked in this preview');
+          }
+        });
+
+        // Clear sheet
+        document.getElementById('btnClear').addEventListener('click', function () {
+          openConfirmModal(
+            'Clear Sheet',
+            'Reset all fields, dots, diamonds, and inventory on the current sheet?',
+            'Clear All',
+            function () {
+              var blank = createBlankSheet('');
+              if (viewingSharedSheet) {
+                viewingSharedSheet = blank;
+              } else {
+                appState.characters[appState.activeId] = blank;
+                saveState();
+              }
+              renderSheet();
+              showToast('Sheet cleared');
+            }
+          );
+        });
+
+        // Shared banner actions
+        document.getElementById('btnSaveSharedCopy').addEventListener('click', function () {
+          if (!viewingSharedSheet) return;
+          var newId = generateId();
+          appState.characters[newId] = normalizeSheet(viewingSharedSheet);
+          appState.activeId = newId;
+          viewingSharedSheet = null;
+          safeClearHash();
+          saveState();
+          renderSheet();
+          showToast('Saved copy to your roster');
+        });
+
+        document.getElementById('btnDismissShared').addEventListener('click', function () {
+          viewingSharedSheet = null;
+          safeClearHash();
+          renderSheet();
+        });
+
+        // Modal controls
+        document.getElementById('modalCancel').addEventListener('click', closeConfirmModal);
+        document.getElementById('modalConfirm').addEventListener('click', function () {
+          var action = pendingModalAction;
+          closeConfirmModal();
+          if (typeof action === 'function') action();
+        });
+        document.getElementById('confirmModal').addEventListener('click', function (e) {
+          if (e.target === e.currentTarget) closeConfirmModal();
+        });
+
+        document.getElementById('shareModalClose').addEventListener('click', closeShareFallbackModal);
+        document.getElementById('shareModal').addEventListener('click', function (e) {
+          if (e.target === e.currentTarget) closeShareFallbackModal();
+        });
+      }
+
+      /* =========================================================
+         INITIALIZATION
+         ========================================================= */
+      function checkSharedHash() {
+        var hash = safeGetHash();
+        if (hash && hash.indexOf('#sheet=') === 0) {
+          var encoded = hash.slice(7);
+          try {
+            viewingSharedSheet = decodeSheetFromHash(encoded);
+          } catch (e) {
+            viewingSharedSheet = null;
+          }
+        }
+      }
+
+      function init() {
+        buildWeightButtons();
+        loadState();
+        checkSharedHash();
+        bindEvents();
+        renderSheet();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
